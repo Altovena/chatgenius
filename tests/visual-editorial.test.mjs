@@ -14,7 +14,7 @@ async function render(handler,payload,req={}) {
 }
 test("article listing includes usable images, text links, and valid schema; filters placeholders",async()=>{
   const {code,body}=await render(articles,{items:[example,{...example,slug:"unsafe",image_url:"https://evil.example/track.jpg"},{slug:"placeholder",title:"ChatGenius.pro – article (Instagram)"}]});
-  assert.equal(code,200);assert.match(body,/src="https:\/\/www.chatgenius.pro\/assets\/apps\/realtyflow.jpg"/);assert.match(body,/alt="RealtyFlow visning"/);assert.match(body,/href="\/artikler\/demo-artikkel"/);assert.match(body,/"@type":"ItemList"/);assert.doesNotMatch(body,/evil\.example|placeholder/);
+  assert.equal(code,200);assert.match(body,/src="\/assets\/apps\/realtyflow.jpg"/);assert.match(body,/alt="RealtyFlow visning"/);assert.match(body,/href="\/artikler\/demo-artikkel"/);assert.match(body,/"@type":"ItemList"/);assert.doesNotMatch(body,/evil\.example|placeholder/);
 });
 test("article keeps meaningful first heading and only skips duplicate H1; escapes unsafe markup",()=>{
   assert.match(markdownToHtml("## Første spørsmål\nSvar","Annen tittel"),/<h2>Første spørsmål<\/h2>/);assert.equal(markdownToHtml("# Tittel\n## Spørsmål","Tittel"),"<h2>Spørsmål</h2>");assert.match(markdownToHtml("<script>bad</script>"),/&lt;script&gt;/);

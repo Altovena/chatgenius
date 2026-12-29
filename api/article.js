@@ -19,6 +19,10 @@ function safeArticleImage(value) {
   } catch { return ""; }
 }
 
+function displayImageUrl(absoluteImage) {
+  return absoluteImage.startsWith(SITE + "/") ? absoluteImage.slice(SITE.length) : absoluteImage;
+}
+
 function articleImageAlt(item) {
   const alt = Array.isArray(item.tags) && item.tags.find(tag => typeof tag === "string" && tag.startsWith("image-alt:"));
   return alt ? alt.slice(10).trim().slice(0, 180) : String(item.title || "Artikkelbilde").slice(0, 180);
@@ -186,7 +190,7 @@ export default async function handler(req, res) {
     '<h1>' + escapeHtml(title) + '</h1>' +
     '<p class="article-meta">' + (displayDate ? escapeHtml(displayDate) + ' · ' : '') + (isEditorial ? 'ChatGenius.pro – redaksjonelt innhold' : 'Av <a href="https://www.freddybremseth.com/ai-og-salgsstrategi.html">Freddy Bremseth</a> · ChatGenius.pro') + '</p>' +
     (description ? '<p class="detail-summary">' + escapeHtml(description) + '</p>' : '') +
-    (image ? '<img class="detail-cover" src="' + escapeHtml(image) + '" alt="' + escapeHtml(imageAlt) + '" width="800" height="500" loading="eager" decoding="async">' : '') +
+    (image ? '<img class="detail-cover" src="' + escapeHtml(displayImageUrl(image)) + '" alt="' + escapeHtml(imageAlt) + '" width="800" height="500" loading="eager" decoding="async">' : '') +
     '<div class="markdown">' + markdownToHtml(article.markdown, title) + '</div>' +
     '<section class="author-box" style="margin-top:2rem"><strong>Videre lesing</strong><p>Se også <a href="/ai-opplaering/">AI-opplæring</a>, <a href="/ai-automatisering/">AI-automatisering</a>, <a href="/ai-resepsjonist/">AI-resepsjonist</a> og <a href="/nettsider-med-ai/">nettsider med AI</a>.</p></section>' +
     '<section class="author-box" style="margin-top:1rem"><strong>Velg neste steg</strong><p><a href="/demo/">Se løsningene på 15 sekunder</a>, <a href="/case/">les faktiske case</a> eller <a href="/kom-i-gang/">velg demo, prøveside, opplæring eller samtale</a>.</p></section>' +

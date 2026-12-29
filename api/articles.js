@@ -19,6 +19,10 @@ function safeArticleImage(value) {
   } catch { return ""; }
 }
 
+function displayImageUrl(absoluteImage) {
+  return absoluteImage.startsWith(SITE + "/") ? absoluteImage.slice(SITE.length) : absoluteImage;
+}
+
 function articleImageAlt(item) {
   const alt = Array.isArray(item.tags) && item.tags.find(tag => typeof tag === "string" && tag.startsWith("image-alt:"));
   return alt ? alt.slice(10).trim().slice(0, 180) : String(item.title || "Artikkelbilde").slice(0, 180);
@@ -55,7 +59,7 @@ export default async function handler(_req, res) {
     const image = safeArticleImage(item.image_url);
     const date = readableDate(item.published_at || item.created_at);
     return '<article class="article-card">' +
-      (image ? '<img class="article-card-image" src="' + escapeHtml(image) + '" alt="' + escapeHtml(articleImageAlt(item)) + '" width="640" height="400" loading="lazy" decoding="async">' : '') +
+      (image ? '<img class="article-card-image" src="' + escapeHtml(displayImageUrl(image)) + '" alt="' + escapeHtml(articleImageAlt(item)) + '" width="640" height="400" loading="lazy" decoding="async">' : '') +
       '<div class="article-body">' +
       (date ? '<p class="article-meta">' + escapeHtml(date) + '</p>' : '') +
       '<h2><a href="' + url + '">' + title + '</a></h2>' +
