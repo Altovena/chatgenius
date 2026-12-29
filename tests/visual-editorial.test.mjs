@@ -33,3 +33,5 @@ test("sitemap includes service pages and actual article, excludes invalid slugs"
 test("homepage has six-plus relevant images and curated article links",async()=>{
   const home=await readFile(new URL("../index.html",import.meta.url),"utf8");assert.match(home,/href="\/nettsider\/">Prøv en nettside/);assert.equal((home.match(/class="studio-card-media"/g)||[]).length,8);assert.ok(home.includes("/artikler/seo-aeo-geo-sjekkliste-bedrifter"));assert.doesNotMatch(home,/studio-card-index/);
 });
+
+test("owned SVG covers map to raster photos for sharing", async()=>{const {body}=await render(article,{item:{...example,image_url:"https://www.chatgenius.pro/assets/demosites/cinematic-design-preview.svg"}},{query:{slug:example.slug}});assert.match(body,/og:image" content="https:\/\/www.chatgenius.pro\/assets\/editorial\/cinematic-nettside.jpg"/);});

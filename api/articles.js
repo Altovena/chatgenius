@@ -13,7 +13,9 @@ function safeArticleImage(value) {
     if (url.protocol !== "https:" || url.username || url.password || url.port) return "";
     const allowed = (["www.chatgenius.pro","chatgenius.pro"].includes(url.hostname) && /^(\/assets\/|\/spill\/)/.test(url.pathname))
       || (url.hostname === "ereapsfcsqtdmzosgnnn.supabase.co" && url.pathname.startsWith("/storage/v1/object/public/"));
-    return allowed && /\.(avif|webp|jpe?g|png|svg)$/i.test(url.pathname) ? url.href : "";
+    if (!allowed || !/\.(avif|webp|jpe?g|png|svg)$/i.test(url.pathname)) return "";
+    const rasterCovers = {"/assets/demosites/cinematic-design-preview.svg":"/assets/editorial/cinematic-nettside.jpg","/assets/demosites/signal-design-preview.svg":"/assets/editorial/signal-synlighet.jpg","/assets/apps/olivia.svg":"/assets/editorial/olivia-arbeidsflyt.jpg"};
+    return ["www.chatgenius.pro","chatgenius.pro"].includes(url.hostname) && Object.hasOwn(rasterCovers, url.pathname) ? SITE + rasterCovers[url.pathname] : url.href;
   } catch { return ""; }
 }
 
