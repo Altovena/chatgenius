@@ -17,7 +17,7 @@ export default async function handler(_req, res) {
     "/guider/", "/guider/slik-kommer-bedriften-i-gang-med-ai/", "/guider/hva-er-en-ai-agent/", "/guider/ai-automatisering-eksempler/", "/guider/chatgpt-claude-gemini-perplexity-bedrift/",
     "/case/", "/case/realtyflow/", "/case/olivia/", "/case/corporate-intelligence/", "/case/demosites/", "/case/familyhub/", "/case/remaster-reels/", "/integrasjoner/",
     "/om-chatgenius/", "/slik-jobber-vi/", "/kom-i-gang/",
-    "/artikler/", "/privacy-policy"
+    "/nettsider/", "/spill/", "/seo-aeo-geo/", "/artikler/", "/privacy-policy"
   ];
 
   let items = [];
@@ -44,7 +44,7 @@ export default async function handler(_req, res) {
       return { loc: base + path, lastmod: "", alternates };
     }),
     ...items.filter(item => {
-      if (!item || !item.slug) return false;
+      if (!item || typeof item.slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(item.slug) || !item.title) return false;
       const title = String(item.title || "");
       return !/(privacy policy|personvernerklæring|\barticle \((instagram|facebook|nettside)\))/i.test(title);
     }).map(item => ({

@@ -64,13 +64,14 @@
         '<div class="cg-nav-panel">' +
           '<a href="/bruksomrader/">' + labels.usecases + '</a>' +
           '<a href="/guider/">' + labels.guides + '</a>' +
+          (locale === "no" ? '<a href="/artikler/">Artikler</a>' : '') +
           '<a href="/case/">' + labels.cases + '</a>' +
           '<a href="/demo/">' + labels.demos + '</a>' +
           '<a href="/integrasjoner/">' + labels.integrations + '</a>' +
           '<a href="/ai-opplaering/">' + labels.training + '</a>' +
           '<a href="/seo-aeo-geo/">' + labels.seo + '</a>' +
           '<a href="/om-chatgenius/">' + labels.about + '</a>' +
-          '<a href="/#contact">' + labels.contact + '</a>' +
+          '<a href="/kom-i-gang/">' + labels.contact + '</a>' +
         '</div>' +
       '</div>';
 
