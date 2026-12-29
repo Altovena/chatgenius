@@ -7,6 +7,21 @@ function escapeHtml(value) {
   })[ch]);
 }
 
+function safeArticleImage(value) {
+  try {
+    const url = new URL(String(value || ""));
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return "";
+    const allowed = (["www.chatgenius.pro","chatgenius.pro"].includes(url.hostname) && /^(\/assets\/|\/spill\/)/.test(url.pathname))
+      || (url.hostname === "ereapsfcsqtdmzosgnnn.supabase.co" && url.pathname.startsWith("/storage/v1/object/public/"));
+    return allowed && /\.(avif|webp|jpe?g|png|svg)$/i.test(url.pathname) ? url.href : "";
+  } catch { return ""; }
+}
+
+function articleImageAlt(item) {
+  const alt = Array.isArray(item.tags) && item.tags.find(tag => typeof tag === "string" && tag.startsWith("image-alt:"));
+  return alt ? alt.slice(10).trim().slice(0, 180) : String(item.title || "Artikkelbilde").slice(0, 180);
+}
+
 function readableDate(value) {
   if (!value || !Number.isFinite(Date.parse(value))) return "";
   return new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Oslo" }).format(new Date(value));
@@ -33,9 +48,13 @@ export default async function handler(_req, res) {
   const cards = articles.map(item => {
     const url = "/artikler/" + encodeURIComponent(item.slug);
     const title = escapeHtml(item.title);
-    const summary = escapeHtml(item.summary || "");
+    const rawSummary = String(item.summary || "");
+    const summary = escapeHtml(rawSummary.length > 180 ? rawSummary.slice(0, 177).trimEnd() + "…" : rawSummary);
+    const image = safeArticleImage(item.image_url);
     const date = readableDate(item.published_at || item.created_at);
-    return '<article class="article-card"><div class="article-body">' +
+    return '<article class="article-card">' +
+      (image ? '<img class="article-card-image" src="' + escapeHtml(image) + '" alt="' + escapeHtml(articleImageAlt(item)) + '" width="640" height="400" loading="lazy" decoding="async">' : '') +
+      '<div class="article-body">' +
       (date ? '<p class="article-meta">' + escapeHtml(date) + '</p>' : '') +
       '<h2><a href="' + url + '">' + title + '</a></h2>' +
       (summary ? '<p>' + summary + '</p>' : '') +
@@ -50,7 +69,8 @@ export default async function handler(_req, res) {
     url: SITE + "/artikler/",
     name: "Artikler | ChatGenius.pro",
     description: "Artikler fra ChatGenius.pro om AI, automatisering og digitale arbeidsflyter.",
-    isPartOf: { "@id": SITE + "/#website" }
+    isPartOf: { "@id": SITE + "/#website" },
+    ...(articles.length ? { mainEntity: { "@type": "ItemList", itemListElement: articles.map((item, index) => ({ "@type": "ListItem", position: index + 1, name: String(item.title), url: SITE + "/artikler/" + encodeURIComponent(item.slug) })) } } : {})
   };
 
   const html = '<!doctype html><html lang="no"><head><meta charset="utf-8">' +
@@ -69,10 +89,10 @@ export default async function handler(_req, res) {
     '</head><body class="design-2027 content-2027">' +
     '<header class="site-header"><a class="brand" href="/">ChatGenius.pro</a>' +
     '<nav class="site-nav" aria-label="Hovedmeny"><a href="/">Forside</a><a href="/artikler/" aria-current="page">Artikler</a><a href="/guider/">Guider</a><a href="/demo/">Demoer</a><a href="/kom-i-gang/">Kom i gang</a></nav>' +
-    '<a class="header-action" href="/#contact">Kontakt</a></header>' +
+    '<a class="header-action" href="/kom-i-gang/">Kontakt</a></header>' +
     '<main><section class="articles-shell"><div class="hero-content"><p class="eyebrow">Fra praksis</p>' +
-    '<h1>Artikler om AI, automatisering og digitale produkter</h1>' +
-    '<p class="hero-copy">Forklaringer, erfaringer og eksempler fra ChatGenius.pro.</p></div>' +
+    '<h1>Gode digitale valg for bedriften din</h1>' +
+    '<p class="hero-copy">Praktiske råd om nettsider, AI, synlighet og automatisering.</p></div>' +
     (cards ? '<div class="article-list">' + cards + '</div>' : '<p class="articles-state">Ingen publiserte artikler ennå.</p>') +
     '<section class="author-box" style="max-width:1200px;margin:2rem auto"><strong>Hva vil du gjøre videre?</strong><p><a href="/demo/">Se fire AI-produkter på 15 sekunder</a>, <a href="/guider/">les guidene</a>, <a href="/case/">se hva som er bygget</a> eller <a href="/kom-i-gang/">velg neste steg</a>.</p></section>' +
     '</section></main>' +

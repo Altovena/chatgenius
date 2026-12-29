@@ -7,13 +7,31 @@ function escapeHtml(value) {
   })[ch]);
 }
 
+function safeArticleImage(value) {
+  try {
+    const url = new URL(String(value || ""));
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return "";
+    const allowed = (["www.chatgenius.pro","chatgenius.pro"].includes(url.hostname) && /^(\/assets\/|\/spill\/)/.test(url.pathname))
+      || (url.hostname === "ereapsfcsqtdmzosgnnn.supabase.co" && url.pathname.startsWith("/storage/v1/object/public/"));
+    return allowed && /\.(avif|webp|jpe?g|png|svg)$/i.test(url.pathname) ? url.href : "";
+  } catch { return ""; }
+}
+
+function articleImageAlt(item) {
+  const alt = Array.isArray(item.tags) && item.tags.find(tag => typeof tag === "string" && tag.startsWith("image-alt:"));
+  return alt ? alt.slice(10).trim().slice(0, 180) : String(item.title || "Artikkelbilde").slice(0, 180);
+}
+
 function safeLinkHref(value) {
   const raw = String(value || "").trim();
   if (!raw) return null;
-  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  if (raw.startsWith("/")) {
+    if (raw.startsWith("//") || raw.includes("\\")) return null;
+    try { return new URL(raw, SITE).origin === SITE ? raw : null; } catch { return null; }
+  }
   try {
     const url = new URL(raw, SITE);
-    if (url.protocol !== "https:") return null;
+    if (url.protocol !== "https:" || url.username || url.password) return null;
     return url.href;
   } catch {
     return null;
@@ -46,12 +64,12 @@ export function renderInlineMarkdown(value) {
   return html;
 }
 
-export function markdownToHtml(markdown) {
+export function markdownToHtml(markdown, title = "") {
   const lines = String(markdown || "").split(/\r?\n/);
   const html = [];
   let list = [];
   let listType = "";
-  let isFirstHeading = true;
+  let hasContent = false;
   function flushList() {
     if (!list.length) return;
     const tag = listType === "ol" ? "ol" : "ul";
@@ -69,16 +87,18 @@ export function markdownToHtml(markdown) {
       if (list.length && listType !== nextType) flushList();
       listType = nextType;
       list.push((bullet || numbered)[1]);
+      hasContent = true;
       continue;
     }
     flushList();
     const heading = line.match(/^(#{1,6})\s+(.+)/);
     if (heading) {
-      if (isFirstHeading) { isFirstHeading = false; continue; }
+      if (!hasContent && heading[1] === "#" && heading[2].trim() === title.trim()) { hasContent = true; continue; }
+      hasContent = true;
       const level = Math.min(3, Math.max(2, heading[1].length));
       html.push("<h" + level + ">" + renderInlineMarkdown(heading[2]) + "</h" + level + ">");
     } else {
-      isFirstHeading = false;
+      hasContent = true;
       html.push("<p>" + renderInlineMarkdown(line) + "</p>");
     }
   }
@@ -120,7 +140,9 @@ export default async function handler(req, res) {
   const title = String(article.title || "Artikkel");
   const description = String(article.summary || "Fagartikkel om AI og digitale arbeidsflyter fra ChatGenius.pro").slice(0, 250);
   const url = SITE + "/artikler/" + encodeURIComponent(slug);
-  const image = /^https:\/\//i.test(String(article.image_url || "")) ? article.image_url : "";
+  const image = safeArticleImage(article.image_url);
+  const imageAlt = articleImageAlt(article);
+  const isEditorial = Array.isArray(article.tags) && article.tags.includes("editorial:visual-sales-2027");
   const published = article.published_at || article.created_at || "";
   const modified = article.updated_at || article.published_at || article.created_at || "";
   const displayDate = published && Number.isFinite(Date.parse(published))
@@ -137,7 +159,7 @@ export default async function handler(req, res) {
     datePublished: article.published_at || undefined,
     dateModified: article.updated_at || article.published_at || undefined,
     image: image || undefined,
-    author: { "@type": "Person", "@id": SITE + "/#freddy", name: "Freddy Bremseth", url: "https://www.freddybremseth.com/" },
+    author: isEditorial ? { "@type": "Organization", "@id": SITE + "/#organization", name: "ChatGenius.pro" } : { "@type": "Person", "@id": SITE + "/#freddy", name: "Freddy Bremseth", url: "https://www.freddybremseth.com/" },
     publisher: { "@type": "Organization", "@id": SITE + "/#organization", name: "ChatGenius.pro" }
   };
   const html = '<!doctype html><html lang="no"><head><meta charset="utf-8">' +
@@ -157,13 +179,13 @@ export default async function handler(req, res) {
     '</head><body class="design-2027 content-2027">' +
     '<header class="site-header"><a class="brand" href="/">ChatGenius.pro</a>' +
     '<nav class="site-nav" aria-label="Hovedmeny"><a href="/">Forside</a><a href="/artikler/">Artikler</a><a href="/demo/">Demoer</a><a href="/case/">Case</a><a href="/kom-i-gang/">Kom i gang</a></nav></header>' +
-    '<main><section class="articles-shell"><article class="detail-panel" style="max-width:860px;margin:4rem auto;padding:2rem">' +
+    '<main><section class="articles-shell"><article class="detail-panel article-detail">' +
     '<div class="detail-body"><a class="detail-back" href="/artikler/">← Tilbake til artikler</a>' +
     '<h1>' + escapeHtml(title) + '</h1>' +
-    '<p class="article-meta">' + (displayDate ? escapeHtml(displayDate) + ' · ' : '') + 'Av <a href="https://www.freddybremseth.com/ai-og-salgsstrategi.html">Freddy Bremseth</a> · ChatGenius.pro</p>' +
+    '<p class="article-meta">' + (displayDate ? escapeHtml(displayDate) + ' · ' : '') + (isEditorial ? 'ChatGenius.pro – redaksjonelt innhold' : 'Av <a href="https://www.freddybremseth.com/ai-og-salgsstrategi.html">Freddy Bremseth</a> · ChatGenius.pro') + '</p>' +
     (description ? '<p class="detail-summary">' + escapeHtml(description) + '</p>' : '') +
-    (image ? '<img class="detail-cover" src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" loading="eager">' : '') +
-    '<div class="markdown">' + markdownToHtml(article.markdown) + '</div>' +
+    (image ? '<img class="detail-cover" src="' + escapeHtml(image) + '" alt="' + escapeHtml(imageAlt) + '" width="800" height="500" loading="eager" decoding="async">' : '') +
+    '<div class="markdown">' + markdownToHtml(article.markdown, title) + '</div>' +
     '<section class="author-box" style="margin-top:2rem"><strong>Videre lesing</strong><p>Se også <a href="/ai-opplaering/">AI-opplæring</a>, <a href="/ai-automatisering/">AI-automatisering</a>, <a href="/ai-resepsjonist/">AI-resepsjonist</a> og <a href="/nettsider-med-ai/">nettsider med AI</a>.</p></section>' +
     '<section class="author-box" style="margin-top:1rem"><strong>Velg neste steg</strong><p><a href="/demo/">Se løsningene på 15 sekunder</a>, <a href="/case/">les faktiske case</a> eller <a href="/kom-i-gang/">velg demo, prøveside, opplæring eller samtale</a>.</p></section>' +
     '</div></article></section></main>' +
